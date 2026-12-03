@@ -1895,8 +1895,11 @@ func (y *singleFileBuilder) buildJavaArray(sizes []ssa.Value, typ ssa.Type, slot
 	if array == nil || !ok {
 		return array
 	}
-	length, ok := ssa.ReachingConstant(size)
-	if !ok || !length.IsNumber() || length.Number() < 0 || length.Number() > int64(*slots) {
+	length, known := ssa.ReachingConstant(size)
+	if known && length.IsNumber() && length.Number() > 0 {
+		ssa.MarkAggregateCapacity(array, length.Number(), size)
+	}
+	if !known || !length.IsNumber() || length.Number() < 0 || length.Number() > int64(*slots) {
 		return array
 	}
 	count := int(length.Number())
